@@ -176,7 +176,6 @@ var botonTema = document.getElementById("tema");
 
 function pintarTema() {
   var oscuro = document.documentElement.dataset.tema === "oscuro";
-  botonTema.textContent = oscuro ? "Claro" : "Oscuro";
   botonTema.setAttribute("aria-pressed", oscuro ? "true" : "false");
   var color = document.querySelector('meta[name="theme-color"]');
   if (color) color.setAttribute("content", oscuro ? "#12110e" : "#f4efe6");
