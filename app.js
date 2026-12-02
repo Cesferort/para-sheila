@@ -162,8 +162,6 @@ function mostrar(nombre) {
   sessionStorage.setItem("vista", nombre);
   document.documentElement.dataset.vista = nombre;
   if (nombre !== "carta") document.documentElement.classList.remove("recien");
-  var tema = document.querySelector('meta[name="theme-color"]');
-  if (tema) tema.setAttribute("content", nombre === "fotos" ? "#12110e" : "#f4efe6");
   var botones = document.querySelectorAll("nav button");
   for (var n = 0; n < botones.length; n++) {
     if (botones[n].dataset.vista === nombre) botones[n].setAttribute("aria-current", "page");
@@ -173,6 +171,29 @@ function mostrar(nombre) {
 }
 
 document.getElementById("otra").addEventListener("click", otra);
+
+var botonTema = document.getElementById("tema");
+
+function pintarTema() {
+  var oscuro = document.documentElement.dataset.tema === "oscuro";
+  botonTema.textContent = oscuro ? "Claro" : "Oscuro";
+  botonTema.setAttribute("aria-pressed", oscuro ? "true" : "false");
+  var color = document.querySelector('meta[name="theme-color"]');
+  if (color) color.setAttribute("content", oscuro ? "#12110e" : "#f4efe6");
+}
+
+botonTema.addEventListener("click", function () {
+  if (document.documentElement.dataset.tema === "oscuro") {
+    delete document.documentElement.dataset.tema;
+    localStorage.setItem("tema", "claro");
+  } else {
+    document.documentElement.dataset.tema = "oscuro";
+    localStorage.setItem("tema", "oscuro");
+  }
+  pintarTema();
+});
+
+pintarTema();
 
 var dedoY = null;
 var deslizo = false;

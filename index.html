@@ -24,9 +24,10 @@
       var vista = sessionStorage.getItem("vista");
       if (!vista) vista = localStorage.getItem("ya") ? "hoy" : "carta";
       document.documentElement.dataset.vista = vista;
-      if (vista === "fotos") {
-        var tema = document.querySelector('meta[name="theme-color"]');
-        if (tema) tema.setAttribute("content", "#12110e");
+      if (localStorage.getItem("tema") === "oscuro") {
+        document.documentElement.dataset.tema = "oscuro";
+        var color = document.querySelector('meta[name="theme-color"]');
+        if (color) color.setAttribute("content", "#12110e");
       }
     })();
   </script>
@@ -35,6 +36,7 @@
   <div class="marco">
     <header>
       <p>Para Sheila</p>
+      <button type="button" id="tema">Oscuro</button>
     </header>
     <main>
       <section id="hoy">
