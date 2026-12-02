@@ -10,6 +10,7 @@ self.addEventListener("install", function (event) {
         "./app.js",
         "./fotos.js",
         "./manifest.webmanifest",
+        "./favicon.png",
         "./icon-192.png",
         "./icon-512.png",
         "./fonts/fraunces-400.woff2",
