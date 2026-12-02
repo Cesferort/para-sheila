@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#f4efe6">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Sheila">
+  <title>Para Sheila</title>
+  <meta property="og:title" content="Para Sheila">
+  <meta property="og:description" content="Para cuando te dé.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://cesferort.github.io/para-sheila/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      var vista = sessionStorage.getItem("vista");
+      if (!vista) vista = localStorage.getItem("ya") ? "hoy" : "carta";
+      document.documentElement.dataset.vista = vista;
+      if (vista === "fotos") {
+        var tema = document.querySelector('meta[name="theme-color"]');
+        if (tema) tema.setAttribute("content", "#12110e");
+      }
+    })();
+  </script>
+</head>
+<body>
+  <div class="marco">
+    <header>
+      <p>Para Sheila</p>
+    </header>
+    <main>
+      <section id="hoy">
+        <p class="frase" id="frase" aria-live="polite"></p>
+        <div class="acciones">
+          <button class="principal" id="otra" type="button">Otra</button>
+          <button class="secundario" id="mazo" type="button">Las de la peña</button>
+        </div>
+      </section>
+
+      <section id="fotos">
+        <p class="cuenta" id="cuenta"></p>
+        <div class="visor" id="visor">
+          <img id="foto" alt="">
+        </div>
+        <div class="acciones pasos">
+          <button type="button" id="anterior">Anterior</button>
+          <button type="button" id="siguiente">Siguiente</button>
+        </div>
+      </section>
+
+      <section id="carta">
+        <article>
+          <p class="donde">De Vitoria-Gasteiz a Brasil</p>
+          <h1>Año y medio</h1>
+          <p>Sheila,</p>
+          <p>Te vas. Esto se queda en el móvil, para un martes largo.</p>
+          <p>Toca y sale una frase. Pasa el dedo y sale la gente.</p>
+          <p>Cabe en el bolsillo. Ábrelo cuando te dé.</p>
+          <p class="firma">Los de aquí.</p>
+          <p class="aviso" id="aviso" hidden></p>
+        </article>
+      </section>
+    </main>
+    <nav aria-label="Secciones">
+      <button type="button" data-vista="hoy">Hoy</button>
+      <button type="button" data-vista="fotos">Fotos</button>
+      <button type="button" data-vista="carta">Carta</button>
+    </nav>
+  </div>
+  <script src="fotos.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
