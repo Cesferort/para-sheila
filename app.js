@@ -28,6 +28,33 @@ var animando = false;
 var toque = null;
 var capas = document.querySelectorAll("#visor img");
 
+function barajar(lista) {
+  for (var i = lista.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var paso = lista[i];
+    lista[i] = lista[j];
+    lista[j] = paso;
+  }
+}
+
+if (window.fotos && fotos.length) {
+  var orden = null;
+  try {
+    orden = JSON.parse(sessionStorage.getItem("orden") || "null");
+  } catch (e) {
+    orden = null;
+  }
+  if (orden && orden.length === fotos.length) {
+    fotos.splice(0, fotos.length);
+    for (var f = 0; f < orden.length; f++) fotos.push(orden[f]);
+  } else {
+    barajar(fotos);
+    sessionStorage.setItem("orden", JSON.stringify(fotos));
+    indice = 0;
+    sessionStorage.removeItem("foto");
+  }
+}
+
 if (!localStorage.getItem("ya") && vista === "carta") {
   document.documentElement.classList.add("recien");
 }
