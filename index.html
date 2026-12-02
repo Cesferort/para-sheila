@@ -38,17 +38,18 @@
     </header>
     <main>
       <section id="hoy">
+        <p class="hora" id="hora"></p>
         <p class="frase" id="frase" aria-live="polite"></p>
         <div class="acciones">
           <button class="principal" id="otra" type="button">Otra</button>
-          <button class="secundario" id="mazo" type="button">Las de la peña</button>
         </div>
       </section>
 
       <section id="fotos">
         <p class="cuenta" id="cuenta"></p>
         <div class="visor" id="visor">
-          <img id="foto" alt="">
+          <img alt="">
+          <img alt="" aria-hidden="true">
         </div>
         <div class="acciones pasos">
           <button type="button" id="anterior">Anterior</button>
@@ -70,6 +71,7 @@
       </section>
     </main>
     <nav aria-label="Secciones">
+      <span class="marca" aria-hidden="true"></span>
       <button type="button" data-vista="hoy">Hoy</button>
       <button type="button" data-vista="fotos">Fotos</button>
       <button type="button" data-vista="carta">Carta</button>

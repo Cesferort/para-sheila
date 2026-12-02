@@ -58,6 +58,14 @@ button:focus-visible {
   outline-offset: 3px;
 }
 
+body,
+.marco,
+header p,
+nav,
+nav button {
+  transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease;
+}
+
 .marco {
   height: 100dvh;
   display: flex;
@@ -105,6 +113,14 @@ html[data-vista="fotos"] #carta { display: none; }
 
 #hoy { padding: 8px 22px 6px; }
 
+.hora {
+  margin: 16px 0 0;
+  text-align: center;
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
 .frase {
   flex: 1;
   display: grid;
@@ -115,10 +131,20 @@ html[data-vista="fotos"] #carta { display: none; }
   font-size: clamp(1.55rem, 1.2rem + 1.6vw, 2.05rem);
   line-height: 1.28;
   text-wrap: pretty;
-  transition: opacity 0.16s ease;
+  touch-action: none;
+  transition: opacity 0.28s ease, transform 0.28s ease;
 }
 
-.frase.cambia { opacity: 0; }
+.frase.sale {
+  opacity: 0;
+  transform: translateY(-14px);
+}
+
+.frase.entra {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: none;
+}
 
 .acciones {
   display: flex;
@@ -136,18 +162,12 @@ html[data-vista="fotos"] #carta { display: none; }
   background: var(--green);
   color: var(--paper);
   font-size: 1.05rem;
+  transition: transform 0.15s ease, background-color 0.15s ease;
 }
 
-.principal:active { background: var(--green-press); }
-
-.secundario {
-  appearance: none;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  min-height: 44px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.principal:active {
+  background: var(--green-press);
+  transform: scale(0.98);
 }
 
 .cuenta {
@@ -173,7 +193,11 @@ html[data-vista="fotos"] #carta { display: none; }
   width: 100%;
   height: 100%;
   object-fit: contain;
+  opacity: 0;
+  transition: opacity 0.34s ease, transform 0.34s ease;
 }
+
+.visor img.puesta { opacity: 1; }
 
 .pasos {
   display: grid;
@@ -189,7 +213,10 @@ html[data-vista="fotos"] #carta { display: none; }
   border: 1px solid rgba(244, 239, 230, 0.35);
   background: transparent;
   color: var(--paper);
+  transition: transform 0.15s ease, border-color 0.15s ease;
 }
+
+.pasos button:active { transform: scale(0.98); }
 
 #carta {
   overflow: auto;
@@ -228,6 +255,22 @@ html[data-vista="fotos"] #carta { display: none; }
   margin-top: 1.4rem;
 }
 
+@keyframes subir {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+html.recien #carta article > *:nth-child(-n + 7) {
+  animation: subir 0.6s ease both;
+}
+
+html.recien #carta article > *:nth-child(2) { animation-delay: 0.08s; }
+html.recien #carta article > *:nth-child(3) { animation-delay: 0.16s; }
+html.recien #carta article > *:nth-child(4) { animation-delay: 0.24s; }
+html.recien #carta article > *:nth-child(5) { animation-delay: 0.32s; }
+html.recien #carta article > *:nth-child(6) { animation-delay: 0.4s; }
+html.recien #carta article > *:nth-child(7) { animation-delay: 0.5s; }
+
 .aviso {
   margin: 1.2rem 0 0;
   font-size: 0.85rem;
@@ -237,11 +280,38 @@ html[data-vista="fotos"] #carta { display: none; }
 .aviso[hidden] { display: none; }
 
 nav {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
   border-top: 1px solid var(--line);
   background: var(--paper);
   padding: 4px 8px calc(6px + env(safe-area-inset-bottom));
+}
+
+.marca {
+  position: absolute;
+  left: 0;
+  bottom: calc(8px + env(safe-area-inset-bottom));
+  width: calc(100% / 3);
+  height: 2px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  transition: transform 0.35s cubic-bezier(0.22, 0.8, 0.2, 1);
+}
+
+.marca::after {
+  content: "";
+  width: 22px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--green);
+}
+
+html[data-vista="fotos"] .marca { transform: translateX(100%); }
+
+html:not([data-vista="hoy"]):not([data-vista="fotos"]) .marca {
+  transform: translateX(200%);
 }
 
 nav button {
@@ -255,10 +325,6 @@ nav button {
 nav button[aria-current="page"] {
   color: var(--ink);
   font-weight: 600;
-  background-image: linear-gradient(var(--green), var(--green));
-  background-size: 22px 2px;
-  background-repeat: no-repeat;
-  background-position: center bottom 8px;
 }
 
 html[data-vista="fotos"] {
@@ -278,17 +344,17 @@ html[data-vista="fotos"] nav {
   border-top-color: rgba(244, 239, 230, 0.14);
 }
 
-html[data-vista="fotos"] nav button[aria-current="page"] {
-  color: var(--paper);
-  background-image: linear-gradient(#e2b15a, #e2b15a);
-}
+html[data-vista="fotos"] nav button[aria-current="page"] { color: var(--paper); }
+
+html[data-vista="fotos"] .marca::after { background: #e2b15a; }
 
 html[data-vista="fotos"] button:focus-visible {
   outline-color: #e2b15a;
 }
 
 @media (min-width: 760px) {
-  body { background: #e6dfd2; }
+  body,
+  html[data-vista="fotos"] body { background: #e6dfd2; }
 
   .marco {
     width: min(430px, 100%);
@@ -298,5 +364,8 @@ html[data-vista="fotos"] button:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .frase { transition: none; }
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

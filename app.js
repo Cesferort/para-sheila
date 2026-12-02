@@ -1,4 +1,4 @@
-var verdad = [
+var frases = [
   "Año y medio es mucho para un lunes y poco para una vida. Hoy solo es un lunes.",
   "Si el día sale torcido, el torcido es el día. Brasil sigue en su sitio.",
   "Echar de menos cabe en el mismo día que querer quedarte.",
@@ -19,52 +19,56 @@ var verdad = [
   "Esto cabe en el bolsillo. Nosotros también."
 ];
 
-var pena = [
-  "Recuerda que eres una perra luchadora.",
-  "¿Qué prefieres, beber un chupito o chupar un bebito?",
-  "hoa hoa hoa hoa hoa (entra Robert Pattinson a robarte el trabajo)",
-  "*Insertando berrea del ciervo*",
-  "Saludos *hace gestos de comerse dos pollas*",
-  "Quien no llora, no mama.",
-  "Eres increible, tia.",
-  "Sea lo que sea, llegaste hasta aquí. Y eso ya es un montón.",
-  "Puedes, y no sólo puedes, sino que sabes que lo conseguirás.",
-  "A veces es mejor no darle vueltas y seguir pa’lante.",
-  "pulpitos - pitos con tentáculi - culitos",
-  "No siempre hace falta estar bien. No pasa nada.",
-  "Te quiero.",
-  "KA CHOW MEU TUGA",
-  "Amiga, eres genial. Pase lo que pase, echate un ratito y trata de calmarte. Algo se te ocurrirá.",
-  "Respiramos…..1 …….2…..3…….y puño fuera",
-  "Recuerda, no hay que ponernos a la altura de los imbéciles. Hay que ser mejores.",
-  "Vengate, si lo necesitas hazlo. Pero el karma ya lo hará solito, no worries."
-];
-
 var vista = document.documentElement.dataset.vista || "carta";
-var mazo = sessionStorage.getItem("mazo") || "verdad";
 var indice = Number(sessionStorage.getItem("foto") || 0);
 var ultima = -1;
+var cambio = 0;
+var frente = 0;
+var animando = false;
+var toque = null;
+var capas = document.querySelectorAll("#visor img");
 
-function lista() {
-  return mazo === "peña" ? pena : verdad;
+if (!localStorage.getItem("ya") && vista === "carta") {
+  document.documentElement.classList.add("recien");
+}
+
+function quieto() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function pintarHora() {
+  var texto = new Intl.DateTimeFormat("es", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/Madrid"
+  }).format(new Date());
+  document.getElementById("hora").textContent = "En Gasteiz, " + texto;
 }
 
 function pintarFrase(texto) {
   var el = document.getElementById("frase");
-  var quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (quieto || !el.textContent) {
+  if (quieto() || !el.textContent) {
     el.textContent = texto;
+    el.classList.remove("sale", "entra");
     return;
   }
-  el.classList.add("cambia");
+  var id = ++cambio;
+  el.classList.add("sale");
   window.setTimeout(function () {
+    if (id !== cambio) return;
     el.textContent = texto;
-    el.classList.remove("cambia");
-  }, 160);
+    el.classList.remove("sale");
+    el.classList.add("entra");
+    window.requestAnimationFrame(function () {
+      window.requestAnimationFrame(function () {
+        if (id !== cambio) return;
+        el.classList.remove("entra");
+      });
+    });
+  }, 240);
 }
 
 function otra() {
-  var frases = lista();
   var i = 0;
   if (frases.length > 1) {
     do {
@@ -75,23 +79,89 @@ function otra() {
   pintarFrase(frases[i]);
 }
 
-function pintarFoto() {
+function precargar() {
   if (!window.fotos || !fotos.length) return;
+  var img = new Image();
+  img.src = fotos[(indice + 1) % fotos.length];
+}
+
+function ponerFoto(dir) {
+  if (!window.fotos || !fotos.length || animando) return;
   if (indice < 0) indice = fotos.length - 1;
   if (indice >= fotos.length) indice = 0;
   sessionStorage.setItem("foto", String(indice));
-  var img = document.getElementById("foto");
-  img.src = fotos[indice];
-  img.alt = "Foto " + (indice + 1) + " de " + fotos.length;
   document.getElementById("cuenta").textContent = (indice + 1) + " de " + fotos.length;
-  var precarga = new Image();
-  precarga.src = fotos[(indice + 1) % fotos.length];
+
+  var actual = capas[frente];
+  var siguiente = capas[frente ^ 1];
+  var ruta = fotos[indice];
+  if (actual.getAttribute("src") === ruta && actual.classList.contains("puesta")) {
+    precargar();
+    return;
+  }
+
+  siguiente.src = ruta;
+  siguiente.alt = "Foto " + (indice + 1) + " de " + fotos.length;
+  siguiente.removeAttribute("aria-hidden");
+  actual.alt = "";
+  actual.setAttribute("aria-hidden", "true");
+
+  if (quieto() || !actual.getAttribute("src")) {
+    actual.classList.remove("puesta");
+    siguiente.classList.add("puesta");
+    frente ^= 1;
+    precargar();
+    return;
+  }
+
+  var cruzado = false;
+  function cruzar() {
+    if (cruzado) return;
+    cruzado = true;
+    animando = true;
+    var desde = dir > 0 ? "36px" : "-36px";
+    var hacia = dir > 0 ? "-72px" : "72px";
+    siguiente.style.transition = "none";
+    siguiente.style.transform = "translateX(" + desde + ")";
+    siguiente.style.opacity = "0";
+    siguiente.classList.add("puesta");
+    actual.style.transition = "";
+    actual.style.transform = "translateX(" + hacia + ")";
+    actual.style.opacity = "0";
+
+    window.requestAnimationFrame(function () {
+      window.requestAnimationFrame(function () {
+        siguiente.style.transition = "";
+        siguiente.style.transform = "translateX(0)";
+        siguiente.style.opacity = "1";
+      });
+    });
+
+    window.setTimeout(function () {
+      actual.classList.remove("puesta");
+      actual.style.transform = "";
+      actual.style.opacity = "";
+      siguiente.style.transform = "";
+      siguiente.style.opacity = "";
+      frente ^= 1;
+      animando = false;
+    }, 340);
+  }
+
+  if (siguiente.complete && siguiente.naturalWidth) cruzar();
+  else {
+    siguiente.addEventListener("load", cruzar, { once: true });
+    siguiente.addEventListener("error", function () { animando = false; }, { once: true });
+  }
+
+  precargar();
 }
 
 function mostrar(nombre) {
   vista = nombre;
   sessionStorage.setItem("vista", nombre);
   document.documentElement.dataset.vista = nombre;
+  if (nombre !== "carta") document.documentElement.classList.remove("recien");
   var tema = document.querySelector('meta[name="theme-color"]');
   if (tema) tema.setAttribute("content", nombre === "fotos" ? "#12110e" : "#f4efe6");
   var botones = document.querySelectorAll("nav button");
@@ -99,48 +169,77 @@ function mostrar(nombre) {
     if (botones[n].dataset.vista === nombre) botones[n].setAttribute("aria-current", "page");
     else botones[n].removeAttribute("aria-current");
   }
-  if (nombre === "fotos") pintarFoto();
+  if (nombre === "fotos") ponerFoto(0);
 }
 
 document.getElementById("otra").addEventListener("click", otra);
-document.getElementById("frase").addEventListener("click", otra);
 
-document.getElementById("mazo").addEventListener("click", function () {
-  mazo = mazo === "peña" ? "verdad" : "peña";
-  sessionStorage.setItem("mazo", mazo);
-  ultima = -1;
-  this.textContent = mazo === "peña" ? "Las de verdad" : "Las de la peña";
+var dedoY = null;
+var deslizo = false;
+var frase = document.getElementById("frase");
+
+frase.addEventListener("click", function () {
+  if (deslizo) {
+    deslizo = false;
+    return;
+  }
   otra();
+});
+
+frase.addEventListener("touchstart", function (e) {
+  dedoY = e.touches[0].clientY;
+}, { passive: true });
+
+frase.addEventListener("touchend", function (e) {
+  if (dedoY == null) return;
+  var dy = e.changedTouches[0].clientY - dedoY;
+  dedoY = null;
+  if (dy < -36) {
+    deslizo = true;
+    otra();
+  }
 });
 
 document.getElementById("anterior").addEventListener("click", function () {
   indice -= 1;
-  pintarFoto();
+  ponerFoto(-1);
 });
 
 document.getElementById("siguiente").addEventListener("click", function () {
   indice += 1;
-  pintarFoto();
+  ponerFoto(1);
 });
 
-var origen = null;
 var visor = document.getElementById("visor");
 
 visor.addEventListener("touchstart", function (e) {
-  origen = e.touches[0].clientX;
+  if (animando) return;
+  toque = e.touches[0].clientX;
+}, { passive: true });
+
+visor.addEventListener("touchmove", function (e) {
+  if (toque == null || animando) return;
+  var dx = e.touches[0].clientX - toque;
+  dx = Math.max(-56, Math.min(56, dx));
+  var img = capas[frente];
+  img.style.transition = "none";
+  img.style.transform = "translateX(" + dx + "px)";
 }, { passive: true });
 
 visor.addEventListener("touchend", function (e) {
-  if (origen == null) return;
-  var dx = e.changedTouches[0].clientX - origen;
-  origen = null;
-  if (dx <= -48) {
-    indice += 1;
-    pintarFoto();
-  } else if (dx >= 48) {
-    indice -= 1;
-    pintarFoto();
+  if (toque == null) return;
+  var dx = e.changedTouches[0].clientX - toque;
+  toque = null;
+  var img = capas[frente];
+  img.style.transition = "";
+  if (Math.abs(dx) < 48) {
+    img.style.transform = "translateX(0)";
+    window.setTimeout(function () { img.style.transform = ""; }, 280);
+    return;
   }
+  img.style.transform = "";
+  indice += dx < 0 ? 1 : -1;
+  ponerFoto(dx < 0 ? 1 : -1);
 });
 
 var secciones = document.querySelectorAll("nav button");
@@ -154,16 +253,15 @@ document.addEventListener("keydown", function (e) {
   if (vista !== "fotos") return;
   if (e.key === "ArrowRight") {
     indice += 1;
-    pintarFoto();
+    ponerFoto(1);
   } else if (e.key === "ArrowLeft") {
     indice -= 1;
-    pintarFoto();
+    ponerFoto(-1);
   }
 });
 
-if (mazo === "peña") {
-  document.getElementById("mazo").textContent = "Las de verdad";
-}
+pintarHora();
+window.setInterval(pintarHora, 30000);
 
 localStorage.setItem("ya", "1");
 mostrar(vista);
