@@ -25,7 +25,7 @@
   var KM_POR_U = 0.25;
   var VEL_BASE = 260;
   var VEL_RAMPA = 0.014;
-  var VEL_MAX = 640;
+  var VEL_MAX = 560;
   var VEL_BALA = 520;
   var MUNICION_MAX = 5;
   var BONO_ENFUNDAR = 100;
@@ -76,7 +76,7 @@
     { id: "segura", nombre: "Sexo seguro", texto: "Enfunda 10 en una partida." },
     { id: "pacifista", nombre: "A pelo", texto: "Llega a Brasil sin gastar ni un condón." },
     { id: "caipi", nombre: "Una más y nos vamos", texto: "Bebe 3 caipirinhas en una partida." },
-    { id: "cien", nombre: "Experta en esquivar", texto: "Esquiva 100 en una partida." },
+    { id: "cien", nombre: "Experta en esquivar", texto: "Esquiva 75 en una partida." },
     { id: "terca", nombre: "Terca como una gasteiztarra", texto: "Juega 25 partidas." }
   ];
 
@@ -326,7 +326,7 @@
     var probCondon = etapa === 0 ? 0.35 : 0.28;
     if (e.generados === 2 || azar(e) < probCondon) {
       e.cosas.push({ id: e.sigId++, t: "condon", x: medio, alt: 28 + azar(e) * 78, cogido: false, giro: azar(e) * 6 });
-    } else if (etapa >= 2 && azar(e) < 0.08) {
+    } else if (etapa >= 2 && azar(e) < 0.2) {
       e.cosas.push({ id: e.sigId++, t: "caipi", x: medio, alt: 60 + azar(e) * 40, cogido: false, giro: 0 });
     }
   }
@@ -544,7 +544,7 @@
     poner("segura", e.enfundados >= 10);
     poner("pacifista", k >= 8000 && e.disparos === 0);
     poner("caipi", e.caipis >= 3);
-    poner("cien", e.esquivadas >= 100);
+    poner("cien", e.esquivadas >= 75);
     poner("terca", (partidas || 0) >= 25);
     return nuevos;
   }

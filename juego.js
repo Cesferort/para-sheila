@@ -225,17 +225,51 @@
     }
     ctx.stroke();
 
+    // Below the clouds, the ocean seen from up high.
+    ctx.fillStyle = degradado(S + 20, Math.max(H, S + 120), ["#bfe0f4", "#4f9ccc", "#245f8c"]);
+    ctx.fillRect(0, S + 20, W, H - S);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (var fila = 0; S + 70 + fila * 30 < H; fila++) {
+      var wy = S + 70 + fila * 30;
+      var paso = 70 + fila * 6;
+      var desliz = modulo(d * 0.08 * (1 + fila * 0.15) + fila * 37, paso);
+      for (var wx = -desliz; wx < W + paso; wx += paso) {
+        ctx.moveTo(wx, wy);
+        ctx.quadraticCurveTo(wx + 7, wy - 4, wx + 14, wy);
+        ctx.quadraticCurveTo(wx + 21, wy - 4, wx + 28, wy);
+      }
+    }
+    ctx.stroke();
+    // A tiny boat far below.
+    var by = S + 100;
+    if (by + 10 < H) {
+      var barco = modulo(-d * 0.05 + 260, W + 80) - 40;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.moveTo(barco - 9, by);
+      ctx.lineTo(barco + 9, by);
+      ctx.lineTo(barco + 6, by + 4);
+      ctx.lineTo(barco - 6, by + 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillRect(barco - 1, by - 7, 2, 7);
+      ctx.fillStyle = "#e4572e";
+      ctx.fillRect(barco + 1, by - 7, 5, 4);
+    }
+
     // Ground made of clouds.
     ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, S + 6, W, H - S);
+    ctx.fillRect(0, S + 6, W, 22);
     var off = modulo(d, 34);
     for (var bx = -off - 34; bx < W + 34; bx += 34) {
       var n = Math.floor((bx + d) / 34);
       circulo(bx, S + 8, 14 + azarFijo(n) * 6);
       ctx.fill();
+      circulo(bx + 17, S + 28, 9 + azarFijo(n + 3) * 6);
+      ctx.fill();
     }
-    ctx.fillStyle = "rgba(120, 170, 210, 0.25)";
-    ctx.fillRect(0, S + 30, W, H - S);
   }
 
   function palmera(x, base, alto, t) {
@@ -976,7 +1010,8 @@
 
   function vibrar(patron) {
     try {
-      if (navigator.vibrate) navigator.vibrate(patron);
+      var activo = !navigator.userActivation || navigator.userActivation.hasBeenActive;
+      if (navigator.vibrate && activo) navigator.vibrate(patron);
     } catch (err) {}
   }
 

@@ -519,3 +519,137 @@ test("un bot sin disparar llega al Carnaval con muchas semillas", { timeout: 600
   }
   assert.deepEqual(fallos, []);
 });
+
+// A bot closer to a person: it only reacts to what has been on screen for
+// a while and has no idea what will spawn next.
+
+var REACCION = 0.3;
+
+function loQueVe(e) {
+  var copia = JSON.parse(JSON.stringify(e));
+  copia.eventos = [];
+  copia.proxima = Infinity;
+  var limite = copia.ancho - copia.vel * REACCION;
+  function izquierda(c) { return c.t === "volador" ? c.x - 30 : c.x; }
+  var vistas = copia.cosas.filter(function (c) { return izquierda(c) < limite; });
+  copia.cosas = copia.cosas.filter(function (c) {
+    if (izquierda(c) < limite) return true;
+    // A group of ground pieces is seen as one thing.
+    return c.t === "pene" && vistas.some(function (d) { return d.t === "pene" && c.x > d.x && c.x - d.x <= 70; });
+  });
+  return copia;
+}
+
+function sobreviveViendo(e, plan) {
+  var copia = loQueVe(e);
+  var t = 0;
+  var i = 0;
+  while (t < HORIZONTE && copia.fase === "jugando") {
+    while (i < plan.length && plan[i][0] <= t + 1e-9) aplicar(copia, plan[i++][1]);
+    N.paso(copia, TICK);
+    t += TICK;
+  }
+  return copia.fase === "jugando";
+}
+
+function jugarPersona(semilla, objetivoKm, ancho, alPaso) {
+  var e = N.crear(semilla, ancho);
+  N.empezar(e);
+  var cola = [];
+  var t = 0;
+  while (e.fase === "jugando" && N.km(e) < objetivoKm) {
+    if (!cola.length && !sobreviveViendo(e, [])) {
+      for (var p = 1; p < PLANES.length; p++) {
+        if (sobreviveViendo(e, PLANES[p])) {
+          cola = desplazar(PLANES[p], t).filter(function (x) { return x[0] <= t + 0.3; });
+          break;
+        }
+      }
+    }
+    while (cola.length && cola[0][0] <= t + 1e-9) aplicar(e, cola.shift()[1]);
+    e.eventos = [];
+    N.paso(e, TICK);
+    if (alPaso) alPaso(e);
+    t += TICK;
+  }
+  return e;
+}
+
+test("reaccionando en 0,3 s a lo que se ve se llega al Carnaval", { timeout: 600000 }, function () {
+  var fallos = [];
+  [[400, 8], [740, 3]].forEach(function (caso) {
+    for (var s = 1; s <= caso[1]; s++) {
+      var semilla = s * 104729 + caso[0];
+      var etapas = [];
+      var e = jugarPersona(semilla, 11000, caso[0], function (x) {
+        if (x.etapa !== etapas[etapas.length - 1]) etapas.push(x.etapa);
+      });
+      if (e.fase !== "jugando") fallos.push("ancho " + caso[0] + ", semilla " + semilla + ": " + N.km(e) + " km (" + e.causa + ")");
+      else assert.deepEqual(etapas, [0, 1, 2, 3]);
+    }
+  });
+  assert.deepEqual(fallos, []);
+});
+
+test("cada logro se puede conseguir por sí solo", function () {
+  function base() {
+    var e = N.crear(5);
+    e.disparos = 1;
+    return e;
+  }
+  var casos = {
+    primera: function (e) { e.esquivadas = 1; },
+    fuera: function (e) { e.dist = 1000 / N.KM_POR_U; },
+    charco: function (e) { e.dist = 4000 / N.KM_POR_U; },
+    brasil: function (e) { e.dist = 8000 / N.KM_POR_U; },
+    carnaval: function (e) { e.dist = 10000 / N.KM_POR_U; },
+    segura: function (e) { e.enfundados = 10; },
+    pacifista: function (e) { e.disparos = 0; e.dist = 8000 / N.KM_POR_U; },
+    caipi: function (e) { e.caipis = 3; },
+    cien: function (e) { e.esquivadas = 75; },
+    terca: function () {}
+  };
+  assert.deepEqual(Object.keys(casos).sort(), N.LOGROS.map(function (l) { return l.id; }).sort());
+  Object.keys(casos).forEach(function (id) {
+    var e = base();
+    casos[id](e);
+    var nuevos = N.logrosNuevos(e, {}, id === "terca" ? 25 : 1);
+    assert.ok(nuevos.indexOf(id) >= 0, id);
+  });
+  var e = base();
+  e.bono = 1000;
+  assert.ok(N.logrosNuevos(e, {}, 1).indexOf("fuera") >= 0, "los km de propina también cuentan");
+});
+
+test("las partidas largas dan para los logros difíciles", function () {
+  // What each run offers up to 12.000 km, without a player in the way.
+  var conTres = 0;
+  var conSetenta = 0;
+  var condones = Infinity;
+  for (var s = 1; s <= 20; s++) {
+    var e = N.crear(s * 7919);
+    N.empezar(e);
+    var vistos = {};
+    var caipis = 0;
+    var piezas = 0;
+    var cond = 0;
+    while (N.km(e) < 12000) {
+      N.paso(e, TICK);
+      e.jugador.alt = 1000;
+      e.eventos = [];
+      e.cosas.forEach(function (c) {
+        if (vistos[c.id]) return;
+        vistos[c.id] = true;
+        if (c.t === "caipi") caipis++;
+        else if (c.t === "condon") cond++;
+        else piezas++;
+      });
+    }
+    if (caipis >= 3) conTres++;
+    if (piezas >= 75) conSetenta++;
+    condones = Math.min(condones, cond);
+  }
+  assert.ok(conTres >= 10, "caipirinhas: " + conTres + "/20");
+  assert.equal(conSetenta, 20);
+  assert.ok(condones >= 12, "condones: " + condones);
+});

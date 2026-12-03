@@ -1,4 +1,4 @@
-var CACHE = "sheila-v4";
+var CACHE = "sheila-v5";
 
 self.addEventListener("install", function (event) {
   event.waitUntil(
