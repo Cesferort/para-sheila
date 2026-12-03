@@ -19,17 +19,24 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
   <link rel="apple-touch-icon" href="icon-192.png?v=2">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3">
   <script>
     (function () {
-      var vista = sessionStorage.getItem("vista");
-      if (!vista) vista = localStorage.getItem("ya") ? "hoy" : "carta";
+      var vistas = ["juego", "fotos", "alli", "vales", "carta"];
+      var vista = null;
+      var ya = null;
+      try {
+        vista = sessionStorage.getItem("vista");
+        ya = localStorage.getItem("ya");
+        if (localStorage.getItem("tema") === "oscuro") {
+          document.documentElement.dataset.tema = "oscuro";
+          var color = document.querySelector('meta[name="theme-color"]');
+          if (color) color.setAttribute("content", "#12110e");
+        }
+      } catch (e) {}
+      if (vistas.indexOf(vista) < 0) vista = ya ? "juego" : "carta";
       document.documentElement.dataset.vista = vista;
-      if (localStorage.getItem("tema") === "oscuro") {
-        document.documentElement.dataset.tema = "oscuro";
-        var color = document.querySelector('meta[name="theme-color"]');
-        if (color) color.setAttribute("content", "#12110e");
-      }
+      document.documentElement.style.setProperty("--pos", vistas.indexOf(vista));
     })();
   </script>
 </head>
@@ -42,15 +49,80 @@
       </button>
     </header>
     <main>
-      <section id="hoy">
-        <p class="hora" id="hora"></p>
-        <p class="frase" id="frase" aria-live="polite"></p>
-        <div class="acciones">
-          <button class="principal" id="otra" type="button">Otra</button>
+      <section id="juego" aria-label="Juego">
+        <div class="pista" id="pista" data-fase="listo">
+          <canvas id="lienzo" role="img" aria-label="Rumbo a Brasil: Sheila corre de Gasteiz a Brasil saltando pollas."></canvas>
+
+          <div class="hud">
+            <p class="km" id="km" aria-live="off"></p>
+            <p class="hud-record" id="hud-record"></p>
+            <button type="button" class="redondo" id="sonido" aria-label="Quitar sonido" aria-pressed="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path class="altavoz" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="ondas" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="tachado" d="M15 9l6 6M21 9l-6 6"/></svg>
+            </button>
+            <button type="button" class="redondo" id="pausa" aria-label="Pausar">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13M16 5.5v13"/></svg>
+            </button>
+          </div>
+
+          <button type="button" class="disparar" id="disparar" aria-label="Disparar condón" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><circle cx="12" cy="12" r="4.6"/></svg>
+            <b id="municion">0</b>
+          </button>
+
+          <p class="cartel" id="cartel" role="status" aria-live="polite"></p>
+
+          <div class="capa" id="capa-inicio">
+            <div class="tarjeta">
+              <p class="antetitulo">Minijuego</p>
+              <h2>Rumbo a Brasil</h2>
+              <p>De Gasteiz a Brasil sin tocar ni una.</p>
+              <ul class="reglas">
+                <li><b>Toca</b> para saltar. <b>Mantén</b> para saltar más.</li>
+                <li><b>Desliza abajo</b> para caer rápido.</li>
+                <li>Coge <b>condones</b> y dispáralos: polla enfundada, polla que no hace daño.</li>
+                <li>En Brasil, las <b>caipirinhas</b> te hacen invencible un rato.</li>
+              </ul>
+              <p class="record-inicio" id="record-inicio"></p>
+              <button type="button" class="principal" id="correr">Correr</button>
+              <button type="button" class="secundario" id="ver-logros">Logros <span id="cuenta-logros"></span></button>
+            </div>
+          </div>
+
+          <div class="capa" id="capa-pausa" hidden>
+            <div class="tarjeta">
+              <h2>Pausa</h2>
+              <p>Brasil no se mueve de su sitio.</p>
+              <button type="button" class="principal" id="seguir">Seguir</button>
+              <button type="button" class="secundario" id="salir">Dejarlo</button>
+            </div>
+          </div>
+
+          <div class="capa" id="capa-fin" hidden>
+            <div class="tarjeta">
+              <p class="antetitulo" id="fin-etapa"></p>
+              <h2 id="fin-km"></h2>
+              <p class="fin-frase" id="fin-frase"></p>
+              <p id="fin-record"></p>
+              <ul class="fin-logros" id="fin-logros"></ul>
+              <button type="button" class="principal" id="otra-vez">Otra vez</button>
+              <div class="dos">
+                <button type="button" class="secundario" id="compartir-record">Presumir</button>
+                <button type="button" class="secundario" id="fin-ver-logros">Logros</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="capa" id="capa-logros" hidden>
+            <div class="tarjeta">
+              <h2>Logros</h2>
+              <ul class="lista-logros" id="lista-logros"></ul>
+              <button type="button" class="principal" id="cerrar-logros">Volver</button>
+            </div>
+          </div>
         </div>
       </section>
 
-      <section id="fotos">
+      <section id="fotos" aria-label="Fotos">
         <p class="cuenta" id="cuenta"></p>
         <div class="visor" id="visor">
           <img alt="">
@@ -62,13 +134,54 @@
         </div>
       </section>
 
+      <section id="alli" class="hoja" aria-label="Aquí y allí">
+        <div class="relojes">
+          <div class="reloj">
+            <p class="lugar">Gasteiz</p>
+            <p class="hora-grande" id="hora-aqui">--:--</p>
+            <p class="dia" id="dia-aqui"></p>
+            <p class="tiempo" id="tiempo-aqui"></p>
+          </div>
+          <div class="reloj">
+            <p class="lugar" id="nombre-alli">Brasil</p>
+            <p class="hora-grande" id="hora-alli">--:--</p>
+            <p class="dia" id="dia-alli"></p>
+            <p class="tiempo" id="tiempo-alli"></p>
+          </div>
+        </div>
+        <p class="diferencia" id="diferencia"></p>
+        <p class="estado"><span>En Gasteiz</span> <span id="que-hacen"></span></p>
+        <p class="estado"><span>Y tú</span> <span id="que-haces"></span></p>
+        <p class="comentario" id="comentario-tiempo" hidden></p>
+        <p class="actualizado" id="actualizado"></p>
+
+        <h2 class="titulo">Diccionario</h2>
+        <p class="sub">De Gasteiz a Brasil, sin hacer el ridículo. O haciéndolo menos.</p>
+        <input type="search" id="buscar" class="buscar" placeholder="Busca: pintxo, polvo, ostia…" aria-label="Buscar en el diccionario" autocomplete="off">
+        <div class="chips" role="group" aria-label="Filtrar">
+          <button type="button" data-tipo="todo" aria-pressed="true">Todo</button>
+          <button type="button" data-tipo="gasteiz" aria-pressed="false">De Gasteiz</button>
+          <button type="button" data-tipo="falso" aria-pressed="false">Falsos amigos</button>
+          <button type="button" data-tipo="util" aria-pressed="false">Para sobrevivir</button>
+        </div>
+        <dl class="diccionario" id="diccionario"></dl>
+      </section>
+
+      <section id="vales" class="hoja" aria-label="Vales">
+        <h2 class="titulo">Vales</h2>
+        <p class="sub">Canjeables cuando quieras. No caducan. Los de aquí respondemos.</p>
+        <p class="quedan" id="quedan"></p>
+        <ul class="lista-vales" id="lista-vales"></ul>
+      </section>
+
       <section id="carta">
         <article>
           <p class="donde">De Vitoria-Gasteiz a Brasil</p>
           <h1>Año y medio</h1>
           <p>Sheila,</p>
           <p>Te vas. Esto se queda en el móvil, para un martes largo.</p>
-          <p>Toca y sale una frase. Pasa el dedo y sale la gente.</p>
+          <p>Pasa el dedo y sale la gente. Mira qué hora es aquí antes de llamar. Gasta los vales sin vergüenza.</p>
+          <p>Y si te aburres, corre hasta Brasil esquivando lo que ya sabes.</p>
           <p>Cabe en el bolsillo. Ábrelo cuando te dé.</p>
           <p class="firma">Los de aquí.</p>
           <p class="aviso" id="aviso" hidden></p>
@@ -77,12 +190,17 @@
     </main>
     <nav aria-label="Secciones">
       <span class="marca" aria-hidden="true"></span>
-      <button type="button" data-vista="hoy">Hoy</button>
+      <button type="button" data-vista="juego">Juego</button>
       <button type="button" data-vista="fotos">Fotos</button>
+      <button type="button" data-vista="alli">Allí</button>
+      <button type="button" data-vista="vales">Vales</button>
       <button type="button" data-vista="carta">Carta</button>
     </nav>
   </div>
   <script src="fotos.js"></script>
-  <script src="app.js"></script>
+  <script src="juego-nucleo.js?v=3"></script>
+  <script src="juego.js?v=3"></script>
+  <script src="alli.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

@@ -1,28 +1,6 @@
-var frases = [
-  "Año y medio es mucho para un lunes y poco para una vida. Hoy solo es un lunes.",
-  "Si el día sale torcido, el torcido es el día. Brasil sigue en su sitio.",
-  "Echar de menos cabe en el mismo día que querer quedarte.",
-  "Llora diez minutos. Luego sal. El calor no espera a que te animes.",
-  "No le debes a nadie un parte de lo bien que lo estás pasando.",
-  "Gasteiz te guarda el frío. Quédate tú con el sol un rato más.",
-  "La distancia se lleva mal a las tres de la mañana. Escribe mañana.",
-  "Eres la misma que salió de Gasteiz. El país nuevo no te examina.",
-  "Come algo antes de decidir que todo es un desastre.",
-  "Saudade es la palabra que tienen ellos para esto. Se dice, se cena y se sigue.",
-  "El grupo puede esperar. No hace falta contestar para seguir siendo de aquí.",
-  "Si alguien te pide que aproveches cada minuto, que aproveche él el suyo.",
-  "Un día raro no deshace la decisión. La decisión era más grande que un día.",
-  "Cuando no sepas qué hacer, música alta y un rato de cuerpo. El cuerpo ya sabe.",
-  "Volver está en el billete. El martes se hace pequeño.",
-  "No estás desaparecida. Estás en otra hora.",
-  "Puedes querer volver un rato y quedarte igual. Las dos cosas caben.",
-  "Esto cabe en el bolsillo. Nosotros también."
-];
-
+var VISTAS = ["juego", "fotos", "alli", "vales", "carta"];
 var vista = document.documentElement.dataset.vista || "carta";
 var indice = Number(sessionStorage.getItem("foto") || 0);
-var ultima = -1;
-var cambio = 0;
 var frente = 0;
 var animando = false;
 var toque = null;
@@ -61,49 +39,6 @@ if (!localStorage.getItem("ya") && vista === "carta") {
 
 function quieto() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-function pintarHora() {
-  var texto = new Intl.DateTimeFormat("es", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Europe/Madrid"
-  }).format(new Date());
-  document.getElementById("hora").textContent = "En Gasteiz, " + texto;
-}
-
-function pintarFrase(texto) {
-  var el = document.getElementById("frase");
-  if (quieto() || !el.textContent) {
-    el.textContent = texto;
-    el.classList.remove("sale", "entra");
-    return;
-  }
-  var id = ++cambio;
-  el.classList.add("sale");
-  window.setTimeout(function () {
-    if (id !== cambio) return;
-    el.textContent = texto;
-    el.classList.remove("sale");
-    el.classList.add("entra");
-    window.requestAnimationFrame(function () {
-      window.requestAnimationFrame(function () {
-        if (id !== cambio) return;
-        el.classList.remove("entra");
-      });
-    });
-  }, 240);
-}
-
-function otra() {
-  var i = 0;
-  if (frases.length > 1) {
-    do {
-      i = Math.floor(Math.random() * frases.length);
-    } while (i === ultima);
-  }
-  ultima = i;
-  pintarFrase(frases[i]);
 }
 
 function precargar() {
@@ -185,9 +120,13 @@ function ponerFoto(dir) {
 }
 
 function mostrar(nombre) {
+  if (VISTAS.indexOf(nombre) < 0) nombre = "carta";
   vista = nombre;
-  sessionStorage.setItem("vista", nombre);
+  try {
+    sessionStorage.setItem("vista", nombre);
+  } catch (e) {}
   document.documentElement.dataset.vista = nombre;
+  document.documentElement.style.setProperty("--pos", VISTAS.indexOf(nombre));
   if (nombre !== "carta") document.documentElement.classList.remove("recien");
   var botones = document.querySelectorAll("nav button");
   for (var n = 0; n < botones.length; n++) {
@@ -195,9 +134,8 @@ function mostrar(nombre) {
     else botones[n].removeAttribute("aria-current");
   }
   if (nombre === "fotos") ponerFoto(0);
+  document.dispatchEvent(new CustomEvent("vista", { detail: nombre }));
 }
-
-document.getElementById("otra").addEventListener("click", otra);
 
 var botonTema = document.getElementById("tema");
 
@@ -220,32 +158,6 @@ botonTema.addEventListener("click", function () {
 });
 
 pintarTema();
-
-var dedoY = null;
-var deslizo = false;
-var frase = document.getElementById("frase");
-
-frase.addEventListener("click", function () {
-  if (deslizo) {
-    deslizo = false;
-    return;
-  }
-  otra();
-});
-
-frase.addEventListener("touchstart", function (e) {
-  dedoY = e.touches[0].clientY;
-}, { passive: true });
-
-frase.addEventListener("touchend", function (e) {
-  if (dedoY == null) return;
-  var dy = e.changedTouches[0].clientY - dedoY;
-  dedoY = null;
-  if (dy < -36) {
-    deslizo = true;
-    otra();
-  }
-});
 
 document.getElementById("anterior").addEventListener("click", function () {
   indice -= 1;
@@ -307,24 +219,20 @@ document.addEventListener("keydown", function (e) {
   }
 });
 
-pintarHora();
-window.setInterval(pintarHora, 30000);
-
 localStorage.setItem("ya", "1");
 mostrar(vista);
-otra();
 
 function guardar() {
   if (!window.fotos || !fotos.length || !("caches" in window)) return;
-  if (localStorage.getItem("guardadas") === String(fotos.length)) return;
+  if (localStorage.getItem("guardadas-v3") === String(fotos.length)) return;
   var aviso = document.getElementById("aviso");
   aviso.hidden = false;
   aviso.textContent = "Guardando las fotos en el móvil.";
-  caches.open("sheila-v1").then(function (cache) {
+  caches.open("sheila-v3").then(function (cache) {
     var i = 0;
     function paso() {
       if (i >= fotos.length) {
-        localStorage.setItem("guardadas", String(fotos.length));
+        localStorage.setItem("guardadas-v3", String(fotos.length));
         aviso.hidden = true;
         return;
       }

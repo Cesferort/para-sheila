@@ -1,4 +1,4 @@
-var CACHE = "sheila-v1";
+var CACHE = "sheila-v3";
 
 self.addEventListener("install", function (event) {
   event.waitUntil(
@@ -9,6 +9,9 @@ self.addEventListener("install", function (event) {
         "./style.css",
         "./app.js",
         "./fotos.js",
+        "./juego-nucleo.js",
+        "./juego.js",
+        "./alli.js",
         "./manifest.webmanifest",
         "./favicon.png",
         "./icon-192.png",
@@ -67,7 +70,7 @@ self.addEventListener("fetch", function (event) {
     fetch(event.request).then(function (response) {
       return guardarCopia(event.request, response);
     }).catch(function () {
-      return caches.match(event.request).then(function (cached) {
+      return caches.match(event.request, { ignoreSearch: true }).then(function (cached) {
         return cached || caches.match("./index.html");
       });
     })
