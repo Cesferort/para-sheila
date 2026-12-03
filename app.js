@@ -224,15 +224,15 @@ mostrar(vista);
 
 function guardar() {
   if (!window.fotos || !fotos.length || !("caches" in window)) return;
-  if (localStorage.getItem("guardadas-v3") === String(fotos.length)) return;
+  if (localStorage.getItem("guardadas-v4") === String(fotos.length)) return;
   var aviso = document.getElementById("aviso");
   aviso.hidden = false;
   aviso.textContent = "Guardando las fotos en el móvil.";
-  caches.open("sheila-v3").then(function (cache) {
+  caches.open("sheila-v4").then(function (cache) {
     var i = 0;
     function paso() {
       if (i >= fotos.length) {
-        localStorage.setItem("guardadas-v3", String(fotos.length));
+        localStorage.setItem("guardadas-v4", String(fotos.length));
         aviso.hidden = true;
         return;
       }

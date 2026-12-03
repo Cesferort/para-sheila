@@ -604,12 +604,6 @@ html[data-tema="oscuro"] button:focus-visible {
   color: var(--ink);
 }
 
-.dos {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
 .fin-frase {
   font-family: Fraunces, Georgia, serif;
   font-size: 1.15rem;

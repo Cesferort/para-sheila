@@ -1116,6 +1116,7 @@
   }
 
   var finEn = 0;
+  var finPendiente = false;
 
   function terminar() {
     var k = N.km(e);
@@ -1140,6 +1141,7 @@
       ul.appendChild(li);
     }
     finEn = performance.now();
+    finPendiente = true;
   }
 
   function comenzar() {
@@ -1155,6 +1157,7 @@
     cartel.classList.remove("visible");
     temblor = 0;
     finEn = 0;
+    finPendiente = false;
     mostrarCapa(null);
     avisar(N.ETAPAS[0].aviso, "etapa");
     audio();
@@ -1185,16 +1188,6 @@
     pintarInicio();
     mostrarCapa("capa-inicio");
     pintarHud(true);
-  }
-
-  function compartirRecord() {
-    var texto = "He llegado a " + N.formatoKm(record) + " de camino a Brasil esquivando pollas. ¿Quién da más?";
-    var url = location.href.split("#")[0];
-    if (navigator.share) {
-      navigator.share({ text: texto, url: url }).catch(function () {});
-    } else {
-      window.open("https://wa.me/?text=" + encodeURIComponent(texto + " " + url), "_blank", "noopener");
-    }
   }
 
   // HUD ---------------------------------------------------------------------------
@@ -1253,7 +1246,8 @@
       moverParticulas(dt);
     }
     if (temblor > 0) temblor = Math.max(0, temblor - dt * 3);
-    if (e.fase === "fin" && finEn && ts - finEn > 650 && $("capa-fin").hidden) {
+    if (e.fase === "fin" && finPendiente && ts - finEn > 650) {
+      finPendiente = false;
       // The end card already lists the new achievements.
       colaCartel = [];
       cartelHasta = 0;
@@ -1353,7 +1347,6 @@
     }
     pintarHud(true);
   });
-  $("compartir-record").addEventListener("click", compartirRecord);
 
   function abrirLogros() {
     capaAnterior = $("capa-fin").hidden ? "capa-inicio" : "capa-fin";
