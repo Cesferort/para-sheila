@@ -71,6 +71,7 @@ test("comentario del tiempo", function () {
   assert.match(A.comentarTiempo({ temp: 5, codigo: 0 }, { temp: 25, codigo: 0 }), /^20 grados más que aquí/);
   assert.match(A.comentarTiempo({ temp: 15, codigo: 0 }, { temp: 25, codigo: 0 }), /^10 grados más que en Gasteiz/);
   assert.match(A.comentarTiempo({ temp: 20, codigo: 0 }, { temp: 24, codigo: 0 }), /mismo tiempo/);
+  assert.match(A.comentarTiempo({ temp: 20, codigo: 0 }, { temp: 20, codigo: 0 }), /mismo tiempo/);
 });
 
 test("leer la respuesta de Open-Meteo", function () {

@@ -71,6 +71,7 @@ nav button,
 }
 
 .marco {
+  height: 100vh;
   height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -206,6 +207,8 @@ html:not([data-vista]) #carta { display: flex; }
   height: 100%;
   object-fit: contain;
   opacity: 0;
+  user-select: none;
+  -webkit-user-drag: none;
   transition: opacity 0.34s ease, transform 0.34s ease;
 }
 
@@ -367,12 +370,17 @@ html[data-tema="oscuro"] button:focus-visible {
 }
 
 @media (min-width: 760px) {
-  body { background: #e6dfd2; }
+  body {
+    display: grid;
+    place-items: center;
+    background: #e6dfd2;
+  }
   html[data-tema="oscuro"] body { background: #0c0b09; }
 
   .marco {
     width: min(430px, 100%);
-    margin: 0 auto;
+    height: min(100dvh, 860px);
+    margin: 0;
     box-shadow: 0 0 0 1px rgba(34, 30, 26, 0.08);
   }
 }
@@ -433,6 +441,7 @@ html[data-tema="oscuro"] button:focus-visible {
 
 .hud-record {
   flex: 1;
+  text-align: right;
   font-size: 0.78rem;
   opacity: 0.9;
 }
@@ -783,14 +792,10 @@ html[data-tema="oscuro"] button:focus-visible {
 
 .chips {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin: 10px 0 4px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-  scrollbar-width: none;
 }
-
-.chips::-webkit-scrollbar { display: none; }
 
 .chips button {
   appearance: none;
@@ -915,13 +920,12 @@ html[data-tema="oscuro"] button:focus-visible {
 }
 
 .sello {
-  flex: 1;
-  min-width: 150px;
+  flex: 1 0 100%;
   font-size: 0.8rem;
   font-weight: 700;
   color: #b4472f;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
 }
 
 .vale.usado h3,

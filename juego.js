@@ -1235,7 +1235,7 @@
       $("km").textContent = e.fase === "listo" ? "" : k;
       hud.km = k;
     }
-    var r = record ? "Récord " + N.formatoKm(Math.max(record, N.km(e))) : "";
+    var r = record && (e.fase === "jugando" || e.fase === "pausa") ? "Récord " + N.formatoKm(Math.max(record, N.km(e))) : "";
     if (forzar || hud.record !== r) {
       $("hud-record").textContent = r;
       hud.record = r;

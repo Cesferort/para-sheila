@@ -3,7 +3,8 @@ var vista = document.documentElement.dataset.vista || "carta";
 var indice = Number(sessionStorage.getItem("foto") || 0);
 var frente = 0;
 var animando = false;
-var toque = null;
+var pendiente = 0;
+var origen = null;
 var capas = document.querySelectorAll("#visor img");
 
 function barajar(lista) {
@@ -47,6 +48,15 @@ function precargar() {
   img.src = fotos[(indice + 1) % fotos.length];
 }
 
+function soltarPendiente() {
+  if (!pendiente || animando) return;
+  var dir = pendiente > 0 ? 1 : -1;
+  var salto = pendiente;
+  pendiente = 0;
+  indice += salto;
+  ponerFoto(dir);
+}
+
 function ponerFoto(dir) {
   if (!window.fotos || !fotos.length || animando) return;
   if (indice < 0) indice = fotos.length - 1;
@@ -59,6 +69,7 @@ function ponerFoto(dir) {
   var ruta = fotos[indice];
   if (actual.getAttribute("src") === ruta && actual.classList.contains("puesta")) {
     precargar();
+    soltarPendiente();
     return;
   }
 
@@ -68,19 +79,29 @@ function ponerFoto(dir) {
   actual.alt = "";
   actual.setAttribute("aria-hidden", "true");
 
+  function acabar() {
+    animando = false;
+    soltarPendiente();
+  }
+
   if (quieto() || !actual.getAttribute("src")) {
     actual.classList.remove("puesta");
     siguiente.classList.add("puesta");
     frente ^= 1;
     precargar();
+    acabar();
     return;
   }
 
+  animando = true;
   var cruzado = false;
   function cruzar() {
     if (cruzado) return;
     cruzado = true;
-    animando = true;
+    if (!siguiente.naturalWidth) {
+      acabar();
+      return;
+    }
     var desde = dir > 0 ? "36px" : "-36px";
     var hacia = dir > 0 ? "-72px" : "72px";
     siguiente.style.transition = "none";
@@ -106,17 +127,27 @@ function ponerFoto(dir) {
       siguiente.style.transform = "";
       siguiente.style.opacity = "";
       frente ^= 1;
-      animando = false;
+      acabar();
     }, 340);
   }
 
-  if (siguiente.complete && siguiente.naturalWidth) cruzar();
+  if (siguiente.complete) cruzar();
   else {
     siguiente.addEventListener("load", cruzar, { once: true });
-    siguiente.addEventListener("error", function () { animando = false; }, { once: true });
+    siguiente.addEventListener("error", cruzar, { once: true });
   }
 
   precargar();
+}
+
+function ir(dir) {
+  if (!window.fotos || !fotos.length || !dir) return;
+  if (animando) {
+    pendiente += dir;
+    return;
+  }
+  indice += dir;
+  ponerFoto(dir);
 }
 
 function mostrar(nombre) {
@@ -160,35 +191,35 @@ botonTema.addEventListener("click", function () {
 pintarTema();
 
 document.getElementById("anterior").addEventListener("click", function () {
-  indice -= 1;
-  ponerFoto(-1);
+  ir(-1);
 });
 
 document.getElementById("siguiente").addEventListener("click", function () {
-  indice += 1;
-  ponerFoto(1);
+  ir(1);
 });
 
 var visor = document.getElementById("visor");
 
-visor.addEventListener("touchstart", function (e) {
+visor.addEventListener("pointerdown", function (e) {
+  if (e.button > 0) return;
+  e.preventDefault();
   if (animando) return;
-  toque = e.touches[0].clientX;
-}, { passive: true });
+  origen = { id: e.pointerId, x: e.clientX };
+  try { visor.setPointerCapture(e.pointerId); } catch (err) {}
+});
 
-visor.addEventListener("touchmove", function (e) {
-  if (toque == null || animando) return;
-  var dx = e.touches[0].clientX - toque;
-  dx = Math.max(-56, Math.min(56, dx));
+visor.addEventListener("pointermove", function (e) {
+  if (!origen || e.pointerId !== origen.id) return;
+  var dx = Math.max(-56, Math.min(56, e.clientX - origen.x));
   var img = capas[frente];
   img.style.transition = "none";
   img.style.transform = "translateX(" + dx + "px)";
-}, { passive: true });
+});
 
-visor.addEventListener("touchend", function (e) {
-  if (toque == null) return;
-  var dx = e.changedTouches[0].clientX - toque;
-  toque = null;
+function finGesto(e) {
+  if (!origen || e.pointerId !== origen.id) return;
+  var dx = e.clientX - origen.x;
+  origen = null;
   var img = capas[frente];
   img.style.transition = "";
   if (Math.abs(dx) < 48) {
@@ -197,8 +228,16 @@ visor.addEventListener("touchend", function (e) {
     return;
   }
   img.style.transform = "";
-  indice += dx < 0 ? 1 : -1;
-  ponerFoto(dx < 0 ? 1 : -1);
+  ir(dx < 0 ? 1 : -1);
+}
+
+visor.addEventListener("pointerup", finGesto);
+visor.addEventListener("pointercancel", function (e) {
+  if (!origen || e.pointerId !== origen.id) return;
+  origen = null;
+  var img = capas[frente];
+  img.style.transition = "";
+  img.style.transform = "";
 });
 
 var secciones = document.querySelectorAll("nav button");
@@ -211,11 +250,9 @@ for (var s = 0; s < secciones.length; s++) {
 document.addEventListener("keydown", function (e) {
   if (vista !== "fotos") return;
   if (e.key === "ArrowRight") {
-    indice += 1;
-    ponerFoto(1);
+    ir(1);
   } else if (e.key === "ArrowLeft") {
-    indice -= 1;
-    ponerFoto(-1);
+    ir(-1);
   }
 });
 
@@ -236,9 +273,16 @@ function guardar() {
         aviso.hidden = true;
         return;
       }
-      cache.add(fotos[i]).catch(function () {}).then(function () {
-        i += 1;
-        paso();
+      cache.match(fotos[i]).then(function (ya) {
+        if (ya) {
+          i += 1;
+          paso();
+          return;
+        }
+        cache.add(fotos[i]).catch(function () {}).then(function () {
+          i += 1;
+          paso();
+        });
       });
     }
     paso();

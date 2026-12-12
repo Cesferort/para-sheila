@@ -150,7 +150,7 @@
     if (alli.temp >= 35) return Math.round(alli.temp) + " grados ahí. Hidrátate. Con agua también.";
     if (llueve(aqui.codigo) && !llueve(alli.codigo)) return "Aquí llueve. Ahí no. No nos lo restriegues.";
     if (llueve(alli.codigo) && !llueve(aqui.codigo)) return "Hoy llueve más ahí que en Gasteiz. Eso no lo vimos venir.";
-    if (diferencia <= 0) return "Hoy hace más calor en Gasteiz que ahí. Apúntalo, no volverá a pasar.";
+    if (diferencia < 0) return "Hoy hace más calor en Gasteiz que ahí. Apúntalo, no volverá a pasar.";
     if (diferencia >= 15) return diferencia + " grados más que aquí. Te odiamos un poco.";
     if (diferencia >= 8) return diferencia + " grados más que en Gasteiz. Ponte crema.";
     return "Casi el mismo tiempo que aquí. Como si no te hubieras ido.";
@@ -162,7 +162,8 @@
     if (min < 60) return "Actualizado hace " + min + " min.";
     var h = Math.round(min / 60);
     if (h < 24) return "Actualizado hace " + h + (h === 1 ? " hora." : " horas.");
-    return "Sin conexión desde hace días. Esto es lo último que sabemos.";
+    var dias = Math.floor(h / 24);
+    return "Actualizado hace " + dias + (dias === 1 ? " día." : " días.");
   }
 
   function urlTiempo() {
